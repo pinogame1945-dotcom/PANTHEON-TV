@@ -67,16 +67,14 @@ final class App {
 
     static final String INPUT = "input:";
 
-    /** HDMI 1 to 3 and Live TV, those the TV has, as tiles, each with its own colour. */
+    /** Only the hardware tuner belongs among apps; HDMI stays in the input menu. */
     static List<App> loadInputs(Context ctx) {
         List<App> tiles = new ArrayList<>();
-        int hdmi = 0;
         for (Inputs in : Inputs.list(ctx)) {
-            boolean live = in.label.equals("テレビ");
-            if (!live && !(in.label.startsWith("HDMI ") && hdmi < 3)) continue;
-            int tint = live ? 0xFFFF6B5A : new int[] {0xFF5AA0FF, 0xFFA57CFF, 0xFF3FD1C0}[hdmi++];
-            tiles.add(new App(INPUT + in.id, in.label,
-                    new InputBanner(ctx, live ? R.drawable.ic_live_tv : R.drawable.ic_hdmi, in.label, tint),
+            if (!in.label.equals("テレビ")) continue;
+            int tint = 0xFFDB7060;
+            tiles.add(new App(INPUT + in.id, "テレビ",
+                    new InputBanner(ctx, R.drawable.ic_live_tv, "テレビ", tint),
                     null, tint, in.intent));
         }
         return tiles;

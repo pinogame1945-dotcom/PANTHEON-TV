@@ -18,11 +18,11 @@ final class TileAdapter extends RecyclerView.Adapter<TileAdapter.Holder> {
     }
 
     final List<App> apps = new ArrayList<>();
-    private final boolean names;
+    private final boolean grid;
     private final Binder binder;
 
-    TileAdapter(boolean names, Binder binder) {
-        this.names = names;
+    TileAdapter(boolean grid, Binder binder) {
+        this.grid = grid;
         this.binder = binder;
     }
 
@@ -56,8 +56,8 @@ final class TileAdapter extends RecyclerView.Adapter<TileAdapter.Holder> {
         Holder h = new Holder(v);
         h.banner.setOutlineProvider(ROUNDED);
         h.banner.setClipToOutline(true);
-        if (names) v.getLayoutParams().height = parent.getResources().getDimensionPixelSize(R.dimen.grid_pitch);
-        else h.name.setVisibility(View.GONE);
+        if (grid) v.getLayoutParams().height = parent.getResources().getDimensionPixelSize(R.dimen.grid_pitch);
+        else v.getLayoutParams().height = parent.getResources().getDimensionPixelSize(R.dimen.dock_row_h);
         return h;
     }
 
@@ -75,8 +75,8 @@ final class TileAdapter extends RecyclerView.Adapter<TileAdapter.Holder> {
             h.banner.setPadding(pad, pad / 2, pad, pad / 2);
             h.banner.setImageDrawable(a.icon);
         }
-        // An input tile's banner already shows its name.
-        h.name.setText(a.pkg.startsWith(App.INPUT) ? "" : a.label);
+        // All cards have a persistent label for consistent alignment.
+        h.name.setText(a.label);
         binder.onBound(h, position);
     }
 

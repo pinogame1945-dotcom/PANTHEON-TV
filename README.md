@@ -2,8 +2,10 @@
 
 TCL Android TV 12向けの軽量ホーム画面。 [zhengnanli/tv-launcher](https://github.com/zhengnanli/tv-launcher) を MIT License に基づき改変した日本語プレビュー版です。元の著作権表示は LICENSE に保持しています。
 
-## プレビュー v0.1.0
+## プレビュー v0.1.1
 - リモコンの十字キー・決定・長押しでアプリ選択と並び替え。
+- 5列の共通ガイドに沿ったレイアウト。画面寸法に合わせて全体を等倍拡縮。
+- 初期順はテレビ、YouTube、TVer、Netflix、Prime Video、Lemino、ABEMA、U-NEXT、Disney+、DMM TV、DAZN（インストール済みのみ）。その他は日本語順。手動並び替えは保持。HDMIは入力切替へ集約。
 - 日本語の時刻・日付・設定・テレビ入力表示。
 - Open-Meteoの天気（東京既定、設定から主要都市を選択、30分ごと更新）。
 - Bingの日替わり写真（日本向け）または黒背景。写真は1280×720程度、キャッシュ8枚。

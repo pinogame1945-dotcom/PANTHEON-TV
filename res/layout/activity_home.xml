@@ -19,23 +19,21 @@
         android:layout_gravity="bottom|end" android:layout_marginEnd="@dimen/side" android:layout_marginBottom="9dp"
         android:textColor="#80FFFFFF" android:textSize="10sp" android:singleLine="true" />
 
-    <FrameLayout android:id="@+id/content" android:layout_width="match_parent" android:layout_height="1200dp"
+    <FrameLayout android:id="@+id/content" android:layout_width="@dimen/canvas_w" android:layout_height="1200dp"
         android:clipChildren="false" android:clipToPadding="false">
 
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/side" android:layout_marginTop="24dp" android:orientation="vertical">
-            <TextView android:id="@+id/greeting" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#FF9A9AA2" android:textSize="15sp" android:layout_marginStart="3dp" />
+            android:layout_marginStart="@dimen/side" android:layout_marginTop="@dimen/top" android:orientation="vertical">
             <TextView android:id="@+id/clock" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#FFFFFFFF" android:textSize="68sp" android:includeFontPadding="false"
-                android:layout_marginTop="2dp" />
+                android:textColor="#FFFFFFFF" android:textSize="62sp" android:includeFontPadding="false"
+                android:layout_marginTop="0dp" />
             <TextView android:id="@+id/date" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#FFC8C8CE" android:textSize="17sp" android:layout_marginStart="3dp"
+                android:textColor="#FFC8C8CE" android:textSize="17sp" android:layout_marginStart="0dp"
                 android:layout_marginTop="4dp" />
         </LinearLayout>
 
         <LinearLayout android:id="@+id/pills" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="top|end" android:layout_marginEnd="@dimen/side" android:layout_marginTop="32dp"
+            android:layout_gravity="top|end" android:layout_marginEnd="@dimen/side" android:layout_marginTop="@dimen/top"
             android:orientation="horizontal" android:clipChildren="false">
             <LinearLayout android:id="@+id/pill_inputs" style="@style/Pill">
                 <ImageView style="@style/PillIcon" android:src="@drawable/ic_input" />
@@ -55,29 +53,31 @@
         <!-- Weather, then the next few calendar events (HomeActivity fills the agenda, hidden
              without a feed), sharing one left edge at the right of the screen. -->
         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="top|end" android:layout_marginEnd="54dp" android:layout_marginTop="84dp"
-            android:orientation="vertical">
+            android:layout_gravity="top|end" android:layout_marginEnd="@dimen/side" android:layout_marginTop="82dp"
+            android:orientation="vertical" android:gravity="end">
             <TextView android:id="@+id/weather" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:textColor="#FFDCDCE0" android:textSize="18sp" android:maxLines="4" android:gravity="end"
+                android:textColor="#FFDCDCE0" android:textSize="20sp" android:maxWidth="340dp" android:maxLines="4" android:gravity="end"
                 android:shadowColor="#99000000" android:shadowRadius="6" />
             <LinearLayout android:id="@+id/agenda" android:layout_width="wrap_content"
                 android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical"
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- The focused dock app's name over a soft glow; HomeActivity sizes the glow to the name. -->
-        <com.pantheon.tv.GlowView android:id="@+id/glow" android:layout_width="0dp" android:layout_height="0dp" />
-        <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/tiles_x" android:layout_marginTop="300dp"
-            android:textColor="#FFF4F4F6" android:textSize="34sp" android:maxWidth="830dp" android:ellipsize="end" android:singleLine="true"
-            android:includeFontPadding="false" />
+        <TextView android:id="@+id/apps_header" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/side" android:layout_marginTop="334dp"
+            android:text="アプリ" android:textColor="#FFF2F3F6" android:textSize="19sp" android:textStyle="bold"
+            android:shadowColor="#AA000000" android:shadowRadius="4" />
+        <TextView android:id="@+id/grid_hint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="top|end" android:layout_marginEnd="@dimen/side" android:layout_marginTop="337dp"
+            android:text="すべてのアプリ ↓" android:textColor="#FFE0E2E7" android:textSize="15sp"
+            android:shadowColor="#AA000000" android:shadowRadius="4" android:visibility="gone" />
 
         <FrameLayout android:id="@+id/band" android:layout_width="@dimen/band_w" android:layout_height="@dimen/band_h"
-            android:layout_marginStart="@dimen/band_x" android:layout_marginTop="361dp"
+            android:layout_marginStart="@dimen/band_x" android:layout_marginTop="370dp"
             android:background="@drawable/dock_band" android:clipChildren="false">
             <androidx.recyclerview.widget.RecyclerView android:id="@+id/dock"
-                android:layout_width="@dimen/row_w" android:layout_height="@dimen/tile_h"
-                android:layout_marginStart="26dp" android:layout_marginTop="22dp"
+                android:layout_width="@dimen/row_w" android:layout_height="@dimen/dock_row_h"
+                android:layout_marginStart="12dp" android:layout_marginTop="10dp"
                 android:clipChildren="false" android:clipToPadding="false" android:overScrollMode="never" />
         </FrameLayout>
 

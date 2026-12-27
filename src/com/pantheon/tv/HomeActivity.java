@@ -60,8 +60,8 @@ import java.util.concurrent.Executors;
 public class HomeActivity extends Activity {
     /** The TV app, left out of the grid when the Live TV tile stands in for it. */
     private static final String TV_APP = "com.tcl.tv";
-    private static final int COLUMNS = 4, DOCK_SIZE = 4;
-    private static final float TILE_SCALE = 1.08f, PILL_SCALE = 1.06f;
+    private static final int COLUMNS = 5, DOCK_SIZE = 5;
+    private static final float TILE_SCALE = 1.045f, PILL_SCALE = 1.06f;
 
     private enum Area { TOP, DOCK, GRID, MENU }
 
@@ -83,8 +83,7 @@ public class HomeActivity extends Activity {
 
     private FrameLayout content;
     private GlassHighlight glass;
-    private GlowView glow;
-    private TextView title, greeting, clock, date, wifiName;
+    private TextView clock, date, wifiName, gridHint;
     private View[] pills;
     private LinearLayout menu;
     private RecyclerView dockView, gridView;
@@ -94,6 +93,7 @@ public class HomeActivity extends Activity {
     private ValueAnimator scroller;
     private float scroll;
     private int gridTop, pitch;
+    private float canvasScale = 1f, canvasTop = 0f;
 
     private SharedPreferences prefs;
     private final ExecutorService loader = Executors.newSingleThreadExecutor();
@@ -121,9 +121,8 @@ public class HomeActivity extends Activity {
         pitch = getResources().getDimensionPixelSize(R.dimen.grid_pitch);
         content = findViewById(R.id.content);
         glass = findViewById(R.id.glass);
-        glow = findViewById(R.id.glow);
-        title = findViewById(R.id.title);
-        greeting = findViewById(R.id.greeting);
+        gridHint = findViewById(R.id.grid_hint);
+        fitCanvas();
         clock = findViewById(R.id.clock);
         date = findViewById(R.id.date);
         wifiName = findViewById(R.id.wifi_name);
@@ -152,10 +151,8 @@ public class HomeActivity extends Activity {
         styleBand();
         pills = new View[] {findViewById(R.id.pill_inputs), findViewById(R.id.pill_wifi), findViewById(R.id.pill_settings)};
 
-        greeting.setTypeface(font(300));
-        clock.setTypeface(font(120));
+        clock.setTypeface(font(300));
         date.setTypeface(font(300));
-        title.setTypeface(font(300));
         for (View p : pills) ((TextView) ((ViewGroup) p).getChildAt(1)).setTypeface(font(400));
 
         dockAdapter = new TileAdapter(false, (h, pos) -> bindFocus(h, area == Area.DOCK && pos == dockIdx));
@@ -218,21 +215,17 @@ public class HomeActivity extends Activity {
             boolean live = false;
             for (App a : inputs) live |= a.label.equals("テレビ");
             for (App a : App.loadAll(this)) if (!(live && a.pkg.equals(TV_APP))) all.add(a);
+            all.sort((x, y) -> Integer.compare(AppOrder.priority(x.pkg, x.label), AppOrder.priority(y.pkg, y.label)));
             runOnUiThread(() -> showApps(all));
         });
     }
 
     private void showApps(List<App> all) {
-        // Saved order first (minus uninstalled apps), then new ones by name. Before any
-        // rearranging, the inputs (first in all) fill the dock; an order saved before input
-        // tiles existed gets them in front too.
+        // Preserve deliberate user rearrangements; absent/removed HDMI entries are ignored.
         String saved = prefs.getString("order", null);
         List<String> pkgs = new ArrayList<>();
         if (saved != null) {
-            for (String s : saved.split(",")) if (!s.isEmpty()) pkgs.add(s);
-        }
-        if (saved == null || !saved.contains(App.INPUT)) {
-            for (int i = 0; i < all.size() && all.get(i).pkg.startsWith(App.INPUT); i++) pkgs.add(i, all.get(i).pkg);
+            for (String p : saved.split(",")) if (!p.isEmpty()) pkgs.add(p);
         }
         List<App> rest = new ArrayList<>(all);
         order.clear();
@@ -260,6 +253,7 @@ public class HomeActivity extends Activity {
         int d = Math.min(DOCK_SIZE, order.size());
         dockAdapter.set(order.subList(0, d));
         gridAdapter.set(order.subList(d, order.size()));
+        gridHint.setVisibility(order.size() > d ? View.VISIBLE : View.GONE);
         int rows = (gridAdapter.getItemCount() + COLUMNS - 1) / COLUMNS;
         gridView.getLayoutParams().height = rows * pitch;
         content.getLayoutParams().height = gridTop + rows * pitch + dp(60);
@@ -453,7 +447,7 @@ public class HomeActivity extends Activity {
             else return;
         } else {
             int g = p - d, col = g % COLUMNS;
-            if (dx != 0) q = clamp(p + dx, d, n - 1);
+            if (dx != 0) q = clamp(p + dx, d + (g / COLUMNS) * COLUMNS, Math.min(n - 1, d + (g / COLUMNS + 1) * COLUMNS - 1));
             else if (dy < 0 && g < COLUMNS) { q = Math.min(col, d - 1); swap = true; }
             else if (dy < 0) q = p - COLUMNS;
             else if (dy > 0 && (g / COLUMNS + 1) * COLUMNS < n - d) q = Math.min(p + COLUMNS, n - 1);
@@ -512,12 +506,11 @@ public class HomeActivity extends Activity {
         h.name.animate().cancel();
         h.banner.setScaleX(focused ? TILE_SCALE : 1f);
         h.banner.setScaleY(focused ? TILE_SCALE : 1f);
-        h.name.setAlpha(focused ? 1f : 0f);
-        h.name.setTranslationY(focused ? dp(4) : 0);
+        styleName(h.name, focused);
         if (focused) { focusedBanner = h.banner; focusedName = h.name; }
     }
 
-    /** Points every focus cue (glass, scale, name, title, scroll) at the current model state. */
+    /** Points every focus cue (glass, scale, name, scroll) at the current model state. */
     private void applyFocus(boolean animate) {
         View banner = null, name = null, pill = null, row = null;
         if (area == Area.DOCK) banner = tile(dockView, dockIdx);
@@ -541,10 +534,9 @@ public class HomeActivity extends Activity {
         }
         if (focusedBanner != banner) {
             if (focusedBanner != null) scaleTo(focusedBanner, 1f);
-            if (focusedName != null) focusedName.animate().alpha(0f).translationY(0).setDuration(150).start();
+            styleName(focusedName, false);
             if (banner != null) scaleTo(banner, TILE_SCALE);
-            if (name != null && area == Area.GRID)
-                name.animate().alpha(1f).translationY(dp(4)).setDuration(220).start();
+            styleName(name, true);
             focusedBanner = banner;
             focusedName = name;
         }
@@ -553,12 +545,6 @@ public class HomeActivity extends Activity {
             if (pill != null) scaleTo(pill, PILL_SCALE);
             focusedPill = pill;
         }
-
-        if (area == Area.DOCK) showTitle(dockAdapter.apps.get(dockIdx));
-        // An input tile already carries its name, so the title and its glow step aside.
-        boolean input = titleText == null;
-        title.animate().alpha(input ? 0f : area == Area.DOCK ? 1f : 0.35f).setDuration(250).start();
-        glow.animate().alpha(input ? 0f : area == Area.DOCK ? 1f : 0.3f).setDuration(250).start();
 
         // The dock and top bar sit at the top; a grid row scrolls up to 230dp from the top,
         // which keeps the dock in view above the first row.
@@ -588,27 +574,6 @@ public class HomeActivity extends Activity {
         v.animate().scaleX(s).scaleY(s).setDuration(420).setInterpolator(Spring.INSTANCE).start();
     }
 
-    private String titleText = "";
-
-    /** The dock app named in the title; null while an input tile is focused there. */
-    private void showTitle(App a) {
-        if (a.pkg.startsWith(App.INPUT)) { titleText = null; return; }
-        if (a.label.equals(titleText)) return;
-        titleText = a.label;
-        title.setText(a.label);
-        title.setAlpha(0.4f);
-        glow.setColor(a.glow);
-        // An oval a little wider and taller than the name, centred on it.
-        title.post(() -> {
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) glow.getLayoutParams();
-            lp.width = title.getWidth() + dp(260);
-            lp.height = title.getHeight() + dp(110);
-            lp.leftMargin = (int) title.getX() - dp(130);
-            lp.topMargin = (int) title.getY() - dp(55);
-            glow.setLayoutParams(lp);
-        });
-    }
-
     /** v's bounds in content coordinates, scaled about its centre by s. */
     private RectF rectInContent(View v, float s) {
         float x = 0, y = 0;
@@ -621,16 +586,48 @@ public class HomeActivity extends Activity {
         return new RectF(cx - w, cy - h, cx + w, cy + h);
     }
 
+    /** Fit the reference layout uniformly to the actual TV viewport (including density differences). */
+    private void fitCanvas() {
+        View root = findViewById(R.id.root);
+        content.setPivotX(0);
+        content.setPivotY(0);
+        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> {
+            int width = r - l, height = b - t;
+            if (width <= 0 || height <= 0) return;
+            float w = getResources().getDimensionPixelSize(R.dimen.canvas_w);
+            float h = getResources().getDimensionPixelSize(R.dimen.canvas_h);
+            canvasScale = Math.min(width / w, height / h);
+            canvasTop = (height - h * canvasScale) / 2f;
+            content.setScaleX(canvasScale);
+            content.setScaleY(canvasScale);
+            content.setTranslationX((width - w * canvasScale) / 2f);
+            applyCanvasScroll();
+        });
+    }
+
+    private void applyCanvasScroll() {
+        content.setTranslationY(canvasTop - scroll * canvasScale);
+    }
+
+    private void styleName(View view, boolean focused) {
+        if (!(view instanceof TextView)) return;
+        TextView name = (TextView) view;
+        name.animate().cancel();
+        name.setAlpha(1f);
+        name.setTranslationY(0f);
+        name.setTextColor(focused ? 0xFFFFFFFF : 0xFFD0D3D9);
+    }
+
     private void scrollTo(float target, boolean animate) {
         if (scroller != null) scroller.cancel();
-        if (!animate) { scroll = target; content.setTranslationY(-scroll); return; }
+        if (!animate) { scroll = target; applyCanvasScroll(); return; }
         if (target == scroll) return;
         scroller = ValueAnimator.ofFloat(scroll, target);
         scroller.setDuration(520);
         scroller.setInterpolator(Spring.INSTANCE);
         scroller.addUpdateListener(a -> {
             scroll = (float) a.getAnimatedValue();
-            content.setTranslationY(-scroll);
+            applyCanvasScroll();
         });
         scroller.start();
     }
@@ -802,9 +799,6 @@ public class HomeActivity extends Activity {
 
     private void updateClock() {
         Calendar now = Calendar.getInstance();
-        int h = now.get(Calendar.HOUR_OF_DAY);
-        greeting.setText(h < 5 ? "こんばんは" : h < 12 ? "おはようございます" : h < 17 ? "こんにちは"
-                : h < 22 ? "こんばんは" : "こんばんは");
         clock.setText(DateFormat.format("HH:mm", now));
         date.setText(DateFormat.format(DateFormat.getBestDateTimePattern(Locale.JAPAN, "EEEEMMMMd"), now));
         showAgenda();

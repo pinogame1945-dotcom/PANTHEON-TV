@@ -21,6 +21,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Test app ordering
+        run: |
+          mkdir -p "$RUNNER_TEMP/order-test"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/order-test" src/com/pantheon/tv/AppOrder.java tests/AppOrderTest.java
+          java -cp "$RUNNER_TEMP/order-test" com.pantheon.tv.AppOrderTest
+
       - name: Install SDK packages
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
