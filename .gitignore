@@ -1,0 +1,8 @@
+build/
+libs/
+*.apk
+*.idsig
+debug.keystore
+
+PANTHEON-TV.apk
+*.keystore

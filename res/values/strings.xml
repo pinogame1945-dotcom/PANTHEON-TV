@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">PANTHEON TV</string>
+    <string name="inputs">入力切替</string>
+    <string name="settings">設定</string>
+    <string name="wifi">Wi-Fi</string>
+    <string name="gear_service">PANTHEON TV：リモコン操作</string>
+    <string name="quick_settings">クイック設定</string>
+    <string name="gear_description">リモコンの設定ボタンでクイック設定を開きます。</string>
+</resources>
